@@ -21,12 +21,11 @@ Oyunun her modu bu kuralı farklı biçimde kullanır: Tanı'da öğrenci n'yi s
 
 ### 3.1 Çırak — Tanı
 **Ekran:** tam ekran yapı görseli (fotoğraf ya da çizim). Altta soru şeridi.
-**Görev türleri (her motif için 3 kısa soru):**
+**Görev türleri (her motif için 2 kısa soru):**
 1. *Yıldızı bul* — görsel üzerinde yıldız merkezine dokun (tolerans dairesi).
 2. *Köşe say* — yıldızın köşe sayısı? 6 / 8 / 10 / 12 (dokunarak köşelere işaret koyabilir; ortaokulda sayaç görünür).
-3. *Birim hücreyi çerçevele* — tekrar eden en küçük kareyi/eşkenar dörtgeni sürükleyerek seç. Doğru boyuta yaklaşınca yapışır.
 **Ödül:** hikâye kartı (yapı, dönem, usta geleneği, ilginç bir ayrıntı) + atlas koleksiyonuna eklenir.
-**Zorluk:** ortaokulda görselde yıldız hafifçe vurgulanır, lise'de ham görsel. Lise'de 4. soru: "Bu desen hangi aileyle **yapılamaz**?"
+**Zorluk:** ortaokulda görselde yıldız hafifçe vurgulanır, lise'de ham görsel. Lise'de 3. soru: "Bu desen hangi aileyle **yapılamaz**?"
 
 ### 3.2 Kalfa — Kur
 **Ekran:** ortada tahta (açık ahşap dokusu), altta kaydırılabilir parça kutusu, üstte açı göstergesi.
@@ -36,10 +35,10 @@ Oyunun her modu bu kuralı farklı biçimde kullanır: Tanı'da öğrenci n'yi s
 - Toplam < 360 → köşe sarı, kalan açı yazar ("45° açık"). Toplam > 360 → kırmızı, parça geri zıplar.
 - Sahne boşluksuz dolunca seviye biter; desen bir an "çini" dokusuna dönüşür (ödül animasyonu).
 **Seviye yapısı (aile başına):**
+0. *Pergelle kur* — yıldızı pergel ve cetvelle çiz; çentik açısı ölçmeden çıkar.
 1. *Yıldızın çevresi* — tek yıldız sabit, çentiklerini doldur. Keşif: hangi çokgen tam oturur?
-2. *Birim hücre* — yıldız + komşu dolgularla bir tekrar birimini tamamla.
-3. *Ötele ve kapla* — birim hücreyi öteleme vektörüyle kopyalayıp 3×3 alanı kapla (lise); ortaokulda 2×2 ve hayalet kılavuz.
-4. *Bozuk çini* — tamamlanmış desende eksik 3–5 parçayı bul ve yerleştir (restorasyon kurgusu).
+2. *Komşular* — yıldızlar ve dolgularla desenin bir parçasını tamamla (8'li: yıldız-artı, 10'lu: papyon köprüsü, 6'lı: petek, 12'li: onikigen).
+3. *Bozuk çini* — tamamlanmış desende eksik 3–4 parçayı bul ve yerleştir (restorasyon kurgusu).
 **Ara animasyonlar (20 sn):** daireyi n'ye bölme, pergel-cetvel ile yıldız çizimi, çentik = çokgen keşfi.
 **Zorluk:** ortaokulda açı etiketleri sürekli açık, doğru parça kutuda parlar; lise'de etiketler isteğe bağlı, kutuda yanıltıcı parçalar (başka aileden) bulunur.
 

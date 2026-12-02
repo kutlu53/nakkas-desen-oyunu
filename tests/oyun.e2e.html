@@ -62,11 +62,7 @@ for (let k = 0; k < 4; k++) {
   const wrongN = [6, 8, 10, 12].find((x) => x !== m.family);
   click($(`.choices [data-n="${wrongN}"]`)); await wait(10); say(`${wrongN} dedi → "${$(".fb").textContent}"`);
   click($(`.choices [data-n="${m.family}"]`)); await wait(10); say(`doğru sayı → "${$(".fb").textContent}"`);
-  // önce iki kat büyük çerçeve
-  const far = dr.stars.find((t) => Math.hypot(t[0] - o[0] - 2 * dr.a[0], t[1] - o[1] - 2 * dr.a[1]) < 0.01);
-  if (far) { await tapAt(...o); await tapAt(...far); await tapAt(o[0] + dr.b[0], o[1] + dr.b[1]); say(`büyük çerçeve → "${$(".fb").textContent}"`); await wait(1500); }
-  await tapAt(o[0] + jitter(0.3), o[1] + jitter(0.3)); await tapAt(o[0] + dr.a[0] + jitter(0.3), o[1] + dr.a[1] + jitter(0.3)); await tapAt(o[0] + dr.b[0] + jitter(0.3), o[1] + dr.b[1] + jitter(0.3));
-  if (!ok(`Tanı ${m.id}: tamamlandı`, overlayOpen())) note(`${m.id}: birim hücre kabul edilmedi: ${$(".fb").textContent}`);
+  if (!ok(`Tanı ${m.id}: tamamlandı`, overlayOpen())) note(`${m.id}: köşe sayısından sonra bitmedi: ${$(".fb").textContent}`);
   else say(`kart: "${$(".overlay h2").textContent}" — ${$(".overlay .eyebrow").textContent}`);
   click($(".overlay .btn.primary")); await wait(50);
 }
@@ -139,22 +135,6 @@ async function playPieces(lv) {
   }
   if (retries) say(`${retries} parçayı ikinci denemede yerleştirdi`);
 }
-function gridOffsets(n, { a, b }) { const lo = -Math.floor((n - 1) / 2), out = []; for (let i = lo; i < lo + n; i++) for (let j = lo; j < lo + n; j++) if (i || j) out.push([i * a[0] + j * b[0], i * a[1] + j * b[1]]); return out; }
-async function playCell(lv) {
-  const offs = gridOffsets(lv.gridSize.ortaokul, lv.translation);
-  await dragFromTray("Birim hücre", offs[0][0] / 2, offs[0][1] / 2); say(`kopyayı yarım vektöre koydu → "${msg()}"`);
-  for (const [x, y] of offs) await dragFromTray("Birim hücre", x + jitter(0.06), y + jitter(0.06));
-}
-async function playMirror() {
-  click($('[data-act="translate"]')); click($('[data-edge="right"]')); await wait(10); say(`çeyreği öteledi → "${msg()}"`);
-  await wait(1800);
-  click($('[data-act="mirror"]'));
-  for (let i = 0; i < 6 && !overlayOpen(); i++) {
-    const e = $('[data-edge="right"]') || $('[data-edge="bottom"]'); if (!e) break;
-    click(e); await wait(10);
-    if (/birim hücre var/.test(msg())) { click($('[data-act="translate"]')); say("birim hücre olunca ötelemeye geçti"); }
-  }
-}
 async function playMixed(lv) {
   const t8 = lv.targets.find((t) => t.pieceId === "hac");
   await dragFromTray("Beşgen", 0.9866, 0.3837, 8); say(`8'li yıldıza beşgen → "${msg()}"`);
@@ -175,8 +155,6 @@ for (const fam of families) {
     const lv = L(id); await wait(30);
     const t0 = Date.now();
     if (lv.tool === "construct") await playConstruct(lv);
-    else if (lv.tool === "translate-copy") await playCell(lv);
-    else if (lv.tool === "mirror") await playMirror(lv);
     else await playPieces(lv);
     await until(overlayOpen, 2500);
     const done = ok(`Kur ${id} (${lv.title}): bitti`, overlayOpen());

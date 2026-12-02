@@ -1,5 +1,5 @@
 // 10'lu ailenin kesin desenini (build/hankin.mjs) oyun verisine çevirir: yeni parçaların biçimi + her yüzün yerleşimi.
-// Kullanım: node build/gen_levels10.mjs [çıktı.json]  → parça tanımları (gen_pieces.py'ye) ve birim hücre / yama yerleşimleri.
+// Kullanım: node build/gen_levels10.mjs [çıktı.json]  → parça tanımları (gen_pieces.py'ye), köprü ve yama yerleşimleri.
 import { readFileSync, writeFileSync } from "node:fs";
 import { hankin, centroid } from "./hankin.mjs";
 import * as G from "../src/geometry.js";
@@ -52,13 +52,7 @@ for (const F of faces) {
 }
 console.log("ayna gerektiren:", [...mirrorNeeded].join(", ") || "yok");
 
-// birim hücre: ağırlık merkezi s·a + t·b, s, t ∈ [−½, ½) olan yüzler (yıldız orijinde)
-const det = a[0] * b[1] - a[1] * b[0];
-const st = ([x, y]) => [(x * b[1] - y * b[0]) / det, (a[0] * y - a[1] * x) / det];
-const inCell = (c) => { const [s, t] = st(c); return s >= -0.5 - 1e-9 && s < 0.5 - 1e-9 && t >= -0.5 - 1e-9 && t < 0.5 - 1e-9; };
-const cell = placed.filter((p) => inCell(p.c));
 const count = (list) => list.reduce((m, p) => ((m[p.pieceId] = (m[p.pieceId] || 0) + 1), m), {});
-console.log("birim hücre:", count(cell), " a =", a.map(r6), " b =", b.map(r6));
 for (const p of Object.values(newPieces)) console.log(p.id, "açılar", p.angles.join("/"), "kenar", [...new Set(p.points.map((q, i) => Math.round(G.dist(q, p.points[(i + 1) % p.points.length]) * 1e4) / 1e4))].join(", "));
 
 // ---- seviye bölgeleri ----
@@ -73,17 +67,7 @@ const quad = [S0, SA, SAB, SB].map((s) => [s.x, s.y]);
 const inQuad = (c) => G.pointInPolygon(c, quad);
 const bridge = placed.filter((p) => p.pieceId !== "on-kose-yildiz" && inQuad(p.c) && [S0, SA, SB, SAB].filter((s) => shares(p, s)).length >= 2);
 
-// 3) ötele ve kapla: bağlantılı birim hücre (yıldız + kenarla komşulardan, her öteleme sınıfından bir temsilci)
-const frac = (v) => ((v % 1) + 1) % 1;
-const cls = (p) => { const [s, t] = st(p.c); return `${p.pieceId}:${frac(s + 1e-6).toFixed(3)}:${frac(t + 1e-6).toFixed(3)}`; };
-const need = new Set(cell.map(cls)), unit = [S0], have = new Set([cls(S0)]);
-const byDist = placed.filter((p) => p !== S0).sort((p, q) => Math.hypot(...p.c) - Math.hypot(...q.c));
-for (let grew = true; have.size < need.size && grew; ) {
-  grew = false;
-  for (const p of byDist) { const k = cls(p); if (have.has(k) || !unit.some((q) => shares(p, q, 2))) continue; unit.push(p); have.add(k); grew = true; break; }
-}
-
-// 4) bozuk çini: merkez yıldız + kenarla komşuları + onların arasındaki dörtgenler; eksikler: yıldız, bir papyon, bir beşgen, bir dörtgen
+// 3) bozuk çini: merkez yıldız + kenarla komşuları + onların arasındaki dörtgenler; eksikler: yıldız, bir papyon, bir beşgen, bir dörtgen
 const patch = placed.filter((p) => Math.hypot(...p.c) < 1.75);
 const ring = patch.filter((p) => p !== S0 && shares(p, S0, 2));
 const missing = [S0, ring.find((p) => p.pieceId === "papyon"), ring.find((p) => p.pieceId === "besgen"), patch.find((p) => p.pieceId === "dortgen-10")];
@@ -95,15 +79,14 @@ for (const q of pts(P0)) {
   const v = around.find((v) => G.dist(v.vertex, q) < 1e-3);
   console.log("papyon köşesi:", v.parts.map((pt) => `${placed.filter((p) => Math.hypot(p.c[0] - P0.c[0], p.c[1] - P0.c[1]) < 2.5)[pt.pieceIndex].pieceId} ${Math.round(pt.angle)}`).join(" + "), "=", Math.round(v.total));
 }
-console.log("köprü:", count(bridge), " hücre:", count(unit), " yama:", count(patch), " eksik:", missing.map((p) => p.pieceId).join(", "));
+console.log("köprü:", count(bridge), " yama:", count(patch), " eksik:", missing.map((p) => p.pieceId).join(", "));
 
 const out = {
   rot: ROT, a: a.map(r6), b: b.map(r6), newPieces,
   levels: {
     bridge: { fixed: [S0, SA, SAB, SB].map(clean), targets: bridge.map(clean) },
-    cell: { fixed: unit.map(clean), translation: { a: a.map(r6), b: b.map(r6) } },
     broken: { fixed: patch.filter((p) => !missing.includes(p)).map(clean), targets: missing.map(clean) },
   },
-  cell: cell.map(clean), all: placed.map(({ c, ...p }) => ({ ...p, cx: r6(c[0]), cy: r6(c[1]) })),
+  all: placed.map(({ c, ...p }) => ({ ...p, cx: r6(c[0]), cy: r6(c[1]) })),
 };
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(out, null, 1));

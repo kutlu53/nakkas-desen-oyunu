@@ -132,60 +132,12 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
   ok("yarım oturum loglandı (completed=false, wrongFamily=1)", logs.length === 1 && logs[0].completed === false && logs[0].wrongFamilyAttempts === 1);
 }
 
-// ---------- Seviye 3 (ortaokul 2×2): birim hücreyi ötele ----------
-{
-  const { ctx } = makeCtx("f8-l3");
-  const cleanup = await mount(app, ctx);
-  await tick();
-  ok("seviye 3: kutuda birim hücre ×3", /Birim hücre, 3 adet/.test(trayItem((l) => l.startsWith("Birim")).getAttribute("aria-label")));
-  ok("hayalet kılavuz çizildi", app.querySelectorAll(".ghosts .ghost").length === 6);
-  await dragFromTray("Birim hücre", 2.03, 0.02);
-  ok("kopya (2,0) kafese oturdu", placedCount() === 2 && /kafese oturdu/.test(msg()));
-  await dragFromTray("Birim hücre", 1.0, 0.0);
-  ok("kopya (1,0) çakıştı, geri döndü", placedCount() === 2 && /üstüne bindi/.test(msg()));
-  await dragFromTray("Birim hücre", -0.02, 2.04);
-  await dragFromTray("Birim hücre", 1.98, 2.0);
-  ok("2×2 tamam: kart açıldı", placedCount() === 6 && overlayOpen());
-  app.querySelector(".overlay [data-act=to-lines]").click(); await tick();
-  ok("çizgiye dönüştür: kart kapandı, geçme görünümü açık", !overlayOpen() && svg().classList.contains("lineview") && app.querySelector("[data-act=lines]").getAttribute("aria-pressed") === "true");
-  ok("4 yıldız → 8 bant + 32 kesişim parçası", app.querySelectorAll(".lines .band").length === 40 && app.querySelectorAll(".lines .band-edge").length === 40);
-  app.querySelector("[data-act=lines]").click(); await tick();
-  ok("geçme kapatıldı", !svg().classList.contains("lineview") && app.querySelectorAll(".lines path").length === 0);
-  cleanup();
-}
-
-// ---------- Seviye 4 (ortaokul 4×2): Tomar birimini aynala ----------
-{
-  const { ctx, logs } = makeCtx("f8-l4");
-  const cleanup = await mount(app, ctx);
-  await tick();
-  const tiles = () => app.querySelectorAll(".tiles .tile:not(.bad)").length;
-  const edge = async (id) => { app.querySelector(`[data-edge=${id}]`).dispatchEvent(new MouseEvent("click", { bubbles: true })); await tick(); };
-  ok("seviye 4: tek çeyrek birim, iki kenar tutamacı (sağ, alt)", tiles() === 1 && app.querySelectorAll(".handles [data-edge]").length === 2);
-  app.querySelector("[data-act=translate]").click();
-  await edge("right");
-  ok("çeyreği ötelemek deseni kırar", app.querySelectorAll(".tiles .tile.bad").length === 1 && /kırılır/.test(msg()));
-  await new Promise((r) => setTimeout(r, 1800));
-  ok("kırık kopya geri alındı", tiles() === 1 && !app.querySelector(".tiles .bad"));
-  app.querySelector("[data-act=mirror]").click();
-  await edge("right");
-  ok("sağdan aynala → 2 birim", tiles() === 2 && /Aynalandı/.test(msg()));
-  await edge("bottom");
-  ok("alttan aynala → 2×2 birim hücre", tiles() === 4 && /birim hücre var/.test(msg()));
-  app.querySelector("[data-act=translate]").click();
-  await edge("right");
-  ok("birim hücre ötelenince desen bozulmaz → 4×2 doldu", tiles() === 8 && overlayOpen());
-  ok("kartta Topkapı Tomarı hikâyesi ve kaynak", /Topkapı Tomarı/.test(app.querySelector(".overlay .story-card h3").textContent) && /Necipoğlu/.test(app.querySelector(".overlay .sc-src").textContent));
-  ok("log: brokenCopies=1, attempts=4", logs.length === 1 && logs[0].brokenCopies === 1 && logs[0].attempts === 4);
-  cleanup();
-}
-
-// ---------- Seviye 5 (ortaokul): bozuk çini ----------
+// ---------- Seviye 3 (ortaokul): bozuk çini ----------
 {
   const { ctx, logs } = makeCtx("f8-l5");
   const cleanup = await mount(app, ctx);
   await tick();
-  ok("seviye 5: 9 sabit parça, kutuda 4 kalem (8'li yıldız, artı, 10'lu yıldız, kare)", app.querySelectorAll(".fixed .piece").length === 9 && app.querySelectorAll(".tray-item").length === 4);
+  ok("seviye 3: 9 sabit parça, kutuda 4 kalem (8'li yıldız, artı, 10'lu yıldız, kare)", app.querySelectorAll(".fixed .piece").length === 9 && app.querySelectorAll(".tray-item").length === 4);
   ok("ortaokul: 10'lu yıldız parlamaz, 8'li parlar", !trayItem((l) => l.startsWith("On köşeli")).classList.contains("glow") && trayItem((l) => l.startsWith("Sekiz köşeli")).classList.contains("glow"));
   await dragFromTray("On köşeli", 0.03, 0.02);
   const tenMsg = msg();
@@ -197,6 +149,12 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
   await dragFromTray("Sekiz köşeli", 2.02, 1.96);
   ok("dört eksik yerleşti: kart açıldı", placedCount() === 4 && overlayOpen());
   ok("log: wrongFamily=1", logs.length === 1 && logs[0].wrongFamilyAttempts === 1);
+  app.querySelector(".overlay [data-act=to-lines]").click(); await tick();
+  ok("çizgiye dönüştür: kart kapandı, geçme görünümü açık", !overlayOpen() && svg().classList.contains("lineview") && app.querySelector("[data-act=lines]").getAttribute("aria-pressed") === "true");
+  const nBand = app.querySelectorAll(".lines .band").length;
+  ok("yıldızlar geçme bantlarına dönüştü (" + nBand + " bant)", nBand > 0 && nBand === app.querySelectorAll(".lines .band-edge").length);
+  app.querySelector("[data-act=lines]").click(); await tick();
+  ok("geçme kapatıldı", !svg().classList.contains("lineview") && app.querySelectorAll(".lines path").length === 0);
   cleanup();
 }
 
@@ -241,7 +199,7 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
   cleanup();
 }
 
-// ---------- 10'lu aile, seviye 2–4: kesin desen; parçalar kutudan 0° dönüşle bırakılır ----------
+// ---------- 10'lu aile, seviye 2–3: kesin desen; parçalar kutudan 0° dönüşle bırakılır ----------
 {
   const LV = await loadLevels();
   for (const id of ["f10-l2", "f10-l4"]) {
@@ -267,22 +225,9 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
     ok(`${id}: kart açıldı`, overlayOpen());
     cleanup();
   }
-  {
-    const { ctx } = makeCtx("f10-l3");
-    const cleanup = await mount(app, ctx);
-    await tick();
-    const { a, b } = LV.find((l) => l.id === "f10-l3").translation;
-    ok("f10-l3: kutuda birim hücre ×3", /Birim hücre, 3 adet/.test(trayItem((l) => l.startsWith("Birim")).getAttribute("aria-label")));
-    await dragFromTray("Birim hücre", a[0] + 0.03, a[1] - 0.02);
-    ok("f10-l3: kopya a'ya oturdu", /kafese oturdu/.test(msg()));
-    await dragFromTray("Birim hücre", b[0] - 0.02, b[1] + 0.03);
-    await dragFromTray("Birim hücre", a[0] + b[0] + 0.02, a[1] + b[1] + 0.02);
-    ok("f10-l3: 2×2 tamam, kart açıldı", overlayOpen());
-    cleanup();
-  }
 }
 
-// ---------- 6'lı aile: hazırlık + 4 seviye; parçalar kutudan 0° ile bırakılır ----------
+// ---------- 6'lı aile: hazırlık + 3 seviye; parçalar kutudan 0° ile bırakılır ----------
 {
   const LV = await loadLevels();
   {
@@ -313,17 +258,6 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
     }
     ok(`${id}: ${lv.targets.length} hedef döndürmeden oturdu` + (miss.length ? " — " + miss.join(" | ") : ""), miss.length === 0);
     ok(`${id}: kart açıldı`, overlayOpen());
-    cleanup();
-  }
-  {
-    const { ctx } = makeCtx("f6-l3");
-    const cleanup = await mount(app, ctx); await tick();
-    const { a, b } = LV.find((l) => l.id === "f6-l3").translation;
-    await dragFromTray("Birim hücre", a[0] + 0.03, a[1] - 0.02);
-    ok("f6-l3: kopya a'ya oturdu", /kafese oturdu/.test(msg()));
-    await dragFromTray("Birim hücre", b[0] - 0.02, b[1] + 0.03);
-    await dragFromTray("Birim hücre", a[0] + b[0] + 0.02, a[1] + b[1] + 0.02);
-    ok("f6-l3: 2×2 tamam, kart açıldı", overlayOpen());
     cleanup();
   }
 }
@@ -384,17 +318,6 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
     }
     ok(`${id}: ${lv.targets.length} hedef oturdu` + (miss.length ? " — " + miss.join(" | ") : ""), miss.length === 0);
     ok(`${id}: kart açıldı`, overlayOpen());
-    cleanup();
-  }
-  {
-    const { ctx } = makeCtx("f12-l3");
-    const cleanup = await mount(app, ctx); await tick();
-    const { a, b } = LV.find((l) => l.id === "f12-l3").translation;
-    await dragFromTray("Birim hücre", a[0] + 0.02, a[1] - 0.01);
-    ok("f12-l3: kopya a'ya oturdu", /kafese oturdu/.test(msg()));
-    await dragFromTray("Birim hücre", b[0] - 0.01, b[1] + 0.02);
-    await dragFromTray("Birim hücre", a[0] + b[0] + 0.01, a[1] + b[1] + 0.01);
-    ok("f12-l3: 2×2 tamam, kart açıldı", overlayOpen());
     cleanup();
   }
 }
@@ -487,6 +410,7 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
   ok("yıldız boyandı, artı kılavuzu J'de, 135° etiketi", app.querySelector(".fill [data-piece-id=sekiz-kose-yildiz]") && app.querySelector(".fill .ghost") && /135°/.test(app.querySelector(".fill text").textContent));
   await new Promise((r) => setTimeout(r, 1600));
   ok("kart açıldı, sonraki seviye f8-l1", overlayOpen() && app.querySelector(".overlay .btn.primary").getAttribute("href") === "#kur/f8-l1");
+  ok("kartta Topkapı Tomarı hikâyesi ve kaynak", /Topkapı Tomarı/.test(app.querySelector(".overlay .story-card h3")?.textContent) && /Necipoğlu/.test(app.querySelector(".overlay .sc-src")?.textContent));
   ok("ilerleme + log (wrongPicks=2, hints=1)", ctx.state.progress["f8-l0"]?.completed && logs.length === 1 && logs[0].wrongPicks === 2 && logs[0].hintsUsed === 1);
   cleanup();
 }
@@ -497,6 +421,10 @@ async function dragFromBoard(uidIndex, bx, by, { outside = false } = {}) {
   await mount(app, ctx); await tick();
   const first = app.querySelector(".level");
   ok("listede ilk kart ✎ Pergelle kur", first.getAttribute("href") === "#kur/f8-l0" && first.querySelector(".num").textContent === "✎");
+  const titles = [...app.querySelectorAll(".level strong")].map((e) => e.textContent);
+  ok("listede ötele/aynala seviyesi yok", !titles.some((t) => /Ötele|Aynala/.test(t)));
+  const LV = await loadLevels();
+  ok("her ailede 3. seviye Bozuk çini", [6, 8, 10, 12].every((f) => LV.find((l) => l.family === f && l.order === 3)?.title === "Bozuk çini"));
 }
 
 out.textContent += fail ? `\n${fail}/${n} test başarısız` : `\n${n} test, hepsi geçti`;

@@ -132,16 +132,6 @@ const ringAround = tiles.filter((p) => !at0(p) && G.placedPoints(by[p.pieceId], 
 const clean = (list) => list.map(({ pieceId, x, y, rot }) => ({ pieceId, x, y, rot }));
 const count = (list) => list.reduce((m, p) => ((m[p.pieceId] = (m[p.pieceId] || 0) + 1), m), {});
 assert(count(ringAround)["kare-12"] === 6 && count(ringAround)["ucgen-12"] === 6, "altıgenin çevresi 6 kare + 6 üçgen");
-// birim hücre: altıgen + kenarla komşu karelerden ve üçgenlerden, her öteleme sınıfından bir temsilci
-const det = la[0] * lb[1] - la[1] * lb[0];
-const frac = (v) => ((v % 1) + 1) % 1;
-const cls = (p) => { const s1 = (p.x * lb[1] - p.y * lb[0]) / det, t1 = (la[0] * p.y - la[1] * p.x) / det; return `${p.pieceId}:${frac(s1 + 1e-6).toFixed(3)}:${frac(t1 + 1e-6).toFixed(3)}`; };
-const need = new Set(tiles.filter((p) => Math.hypot(p.x, p.y) < 4).map(cls));
-const unit = [tiles.find(at0)], have = new Set([cls(unit[0])]);
-for (const p of [...ringAround].sort((x, y) => Math.hypot(x.x, x.y) - Math.hypot(y.x, y.y))) { const k = cls(p); if (!have.has(k)) { unit.push(p); have.add(k); } }
-assert(have.size === need.size, `birim hücre ${have.size}/${need.size}`);
-const cellArea = unit.reduce((t, p) => t + Math.abs(G.signedArea(by[p.pieceId].points)), 0);
-assert(Math.abs(cellArea - Math.abs(det)) < 1e-3, "hücre alanı");
 // bozuk çini: merkez altıgen, çevresi ve komşu altıgenler; eksikler: merkez altıgen, bir kare, bir üçgen (ayrı yerlerden)
 const patch = tiles.filter((p) => Math.hypot(p.x, p.y) < s * 3.2);
 const sqMiss = ringAround.find((p) => p.pieceId === "kare-12");
@@ -158,16 +148,8 @@ const level2 = {
   hint: { ortaokul: "Önce altıgenin her kenarına bir kare koy. Altıgenin köşesinde 120 + 90 + 90 = 300 olur; kalan 60° bir üçgen.", lise: "Altıgenin köşesinde iki kare buluşunca kaç derece kalıyor?" },
   discovery: "Her köşede aynı sıra: üçgen, kare, altıgen, kare — 60 + 90 + 120 + 90 = 360. Altıgen, altı kare ve altı üçgen birleşince düzgün bir onikigen oldu: 12'li ailenin adı buradan gelir. Bu döşeme, her köşesi aynı olduğu için bir Arşimet döşemesidir (3.4.6.4).",
 };
-const level3 = {
-  id: "f12-l3", family: 12, order: 3, title: "Ötele ve kapla",
-  story: "Usta: 'Onikigenleri yan yana koyamazsın, arada boşluk kalır. Birimi bul: bir altıgen, üç kare, iki üçgen.'",
-  _not: `build/gen_levels12.mjs. Birim hücre: ${Object.entries(count(unit)).map(([k, v]) => `${v} ${k}`).join(", ")} (alan = |a × b|). Kafes |a| = |b| = kenar · (1 + √3), aralarında 60°.`,
-  fixed: clean(unit), tray: {}, tool: "translate-copy", translation: { a: la.map(r7), b: lb.map(r7) }, gridSize: { ortaokul: 2, lise: 3 }, targets: [],
-  hint: { ortaokul: "Birim hücre: bir altıgen, üç kare, iki üçgen. Kopyayı, karesi komşu altıgenin kenarına değecek şekilde koy.", lise: "Öteleme vektörü iki komşu altıgenin merkezini birleştirir; arada tam bir kare var. Uzunluğu kaç kenar eder?" },
-  discovery: "Birim hücre bir altıgen, üç kare ve iki üçgendir. İki altıgenin arası bir kare kadar açılır, bu yüzden öteleme vektörü kenarın 1 + √3 katıdır. Ötelenen her hücre, her köşede yine 60 + 90 + 120 + 90 = 360 verir.",
-};
 const level4 = {
-  id: "f12-l4", family: 12, order: 4, title: "Bozuk çini",
+  id: "f12-l4", family: 12, order: 3, title: "Bozuk çini",
   story: "Usta: 'Kubbe eteğinden üç çini düşmüş. Kutuda benzerleri var; açısına bak.'",
   _not: "build/gen_levels12.mjs. 3.4.6.4 yaması; eksikler: merkez altıgen, bir kare, bir üçgen.",
   fixed: clean(patch.filter((p) => !missing.includes(p))),
@@ -176,7 +158,7 @@ const level4 = {
   hint: { ortaokul: "Her boşluğun bir köşesine bak: kaç derece kalmış? 60 mı, 90 mı, 120 mi?", lise: "Boşluğun köşelerindeki açıyı hesapla. Aynı açılı ama farklı boyda parça da var; kenar boyuna da bak." },
   discovery: "Her köşe aynı: 60 + 90 + 120 + 90 = 360. Eksik parçayı köşedeki açıdan buldun. Beşgenin 108°'si bu köşelere uymaz; 6'lı ailenin altıgeni aynı açılı ama daha büyüktür, komşularına biner.",
 };
-console.log("3.4.6.4: halka", JSON.stringify(count(ringAround)), "hücre", JSON.stringify(count(unit)), "yama", patch.length, "eksik", missing.map((p) => p.pieceId).join(","),
+console.log("3.4.6.4: halka", JSON.stringify(count(ringAround)), "yama", patch.length, "eksik", missing.map((p) => p.pieceId).join(","),
   "| dönmeler:", [...new Set(tiles.map((p) => `${p.pieceId}@${p.rot % ({ "kare-12": 90, "ucgen-12": 120, "altigen-12": 60 })[p.pieceId]}`))].join(" "));
-if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify([construct, level1, level2, level3, level4], null, 1));
-console.log("12'li: f12-l0", construct.steps.length, "adım; f12-l1", level1.targets.length, "kare; f12-l2..l4");
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify([construct, level1, level2, level4], null, 1));
+console.log("12'li: f12-l0", construct.steps.length, "adım; f12-l1", level1.targets.length, "kare; f12-l2, f12-l4");

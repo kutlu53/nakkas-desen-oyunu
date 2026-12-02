@@ -29,8 +29,7 @@ export async function mount(root, ctx) {
   const [levels, { byId }, cards] = await Promise.all([loadLevels(), loadPieces(), loadCards()]);
   const level = levels.find((l) => l.id === ctx.param);
   if (!level) { renderIndex(root, ctx, levels); return () => {}; }
-  if (level.tool === "construct") return (await import("./construct.js")).renderConstruct(root, ctx, level, levels, byId);
-  if (level.tool === "mirror") return (await import("./mirror.js")).renderMirror(root, ctx, level, levels, byId, cards);
+  if (level.tool === "construct") return (await import("./construct.js")).renderConstruct(root, ctx, level, levels, byId, cards);
   return renderLevel(root, ctx, level, levels, byId, cards);
 }
 
@@ -80,19 +79,15 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
     glow: diff === "ortaokul",
     ghost: diff === "ortaokul",
     familyNote: diff === "ortaokul",
-    gridSize: level.gridSize?.[diff] ?? 2,
     hint: level.hint?.[diff] || level.hint?.ortaokul || "",
     distractors: level.trayDistractors?.[diff] ?? {},
   };
-  const isCell = level.tool === "translate-copy";
   const isMix = Array.isArray(level.families); // rütbe sınavı: birden çok ailenin yıldızı, tek kutu
   const famText = isMix ? `${level.families.map((f) => FAMILY_LABEL[f]).join(" + ")} · rütbe sınavı` : `${FAMILY_LABEL[level.family]} sistem`;
   const famLevels = levels.filter((l) => l.family === level.family).sort((a, b) => a.order - b.order);
   const numbered = famLevels.filter((l) => l.order > 0).length; // 0: pergel-cetvel hazırlığı, sayılmaz
   const next = famLevels.find((l) => l.order > level.order);
   const fixed = level.fixed.map((f) => ({ pieceId: f.pieceId, x: f.x, y: f.y, rot: f.rot }));
-  const cellPieces = fixed.map((f) => ({ piece: byId[f.pieceId], placement: { x: f.x, y: f.y, rot: f.rot } }));
-  const cellTargets = isCell ? gridOffsets(profile.gridSize, level.translation) : [];
 
   const S = { placed: [], tray: [], drag: null, attempts: 0, wrong: 0, hints: 0, start: Date.now(), completed: false, labels: profile.labels, lines: false, highlight: null, uid: 1, pxPerUnit: 100 };
   const fillTray = () => {
@@ -101,7 +96,6 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
       const t = S.tray.find((x) => x.pieceId === pieceId);
       if (t) t.count += n; else S.tray.push({ pieceId, count: n });
     }
-    if (isCell) S.tray.push({ cell: true, count: profile.gridSize ** 2 - 1 });
   };
   fillTray();
 
@@ -109,7 +103,6 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   const extent = [];
   for (const f of fixed) extent.push(...G.placedPoints(byId[f.pieceId], f));
   for (const t of level.targets) extent.push(...G.placedPoints(byId[t.pieceId], t));
-  for (const c of cellTargets) for (const { piece, placement } of cellPieces) extent.push(...G.placedPoints(piece, { ...placement, x: placement.x + c.x, y: placement.y + c.y }));
   const bb = G.bbox(extent), pad = 0.9;
   const vb = { x: bb.minx - pad, y: bb.miny - pad, w: bb.maxx - bb.minx + 2 * pad, h: bb.maxy - bb.miny + 2 * pad };
   if (vb.w / vb.h < 4 / 3) { const w = (vb.h * 4) / 3; vb.x -= (w - vb.w) / 2; vb.w = w; } else { const h = (vb.w * 3) / 4; vb.y -= (h - vb.h) / 2; vb.h = h; }
@@ -171,7 +164,7 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   }
   function renderPlaced() {
     layers.placed.replaceChildren(...S.placed.map((p) => {
-      const g = pieceGroup(p, `piece placed ${p.uid === S.highlight || p.cellKey === S.highlight ? "fresh" : ""}`);
+      const g = pieceGroup(p, `piece placed ${p.uid === S.highlight ? "fresh" : ""}`);
       g.dataset.uid = p.uid;
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
@@ -184,7 +177,7 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
     const fs = 12 / S.pxPerUnit, r = 4.5 / S.pxPerUnit;
     const scene = scenePlaced();
     const results = G.evaluateVertices(scene);
-    const hl = S.highlight == null ? [] : S.placed.filter((p) => p.uid === S.highlight || p.cellKey === S.highlight).flatMap((p) => G.placedPoints(byId[p.pieceId], p));
+    const hl = S.highlight == null ? [] : S.placed.filter((p) => p.uid === S.highlight).flatMap((p) => G.placedPoints(byId[p.pieceId], p));
     const frag = document.createDocumentFragment();
     for (const v of results) {
       const [x, y] = v.vertex;
@@ -222,15 +215,7 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   function renderGhosts(showTargets = false) {
     const frag = document.createDocumentFragment();
     const outline = (piece, placement) => { const p = svgEl("path", { d: G.toPath(G.placedPoints(piece, placement)), class: "ghost" }); frag.appendChild(p); };
-    if (isCell) {
-      const all = [];
-      for (const c of [{ x: 0, y: 0 }, ...cellTargets]) for (const { piece, placement } of cellPieces) all.push(...G.placedPoints(piece, { ...placement, x: placement.x + c.x, y: placement.y + c.y }));
-      const b = G.bbox(all);
-      frag.appendChild(svgEl("rect", { x: b.minx, y: b.miny, width: b.maxx - b.minx, height: b.maxy - b.miny, class: "area" }));
-      if (profile.ghost || showTargets) for (const c of cellTargets) for (const { piece, placement } of cellPieces) outline(piece, { ...placement, x: placement.x + c.x, y: placement.y + c.y });
-    } else if (showTargets) {
-      for (const t of level.targets) outline(byId[t.pieceId], t);
-    }
+    if (showTargets) for (const t of level.targets) outline(byId[t.pieceId], t);
     layers.ghosts.replaceChildren(frag);
   }
   function renderTray() {
@@ -239,35 +224,28 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
       b.type = "button";
       b.className = "tray-item";
       b.dataset.idx = idx;
-      const name = item.cell ? "Birim hücre" : byId[item.pieceId].name;
-      const fam = item.cell ? level.family : byId[item.pieceId].family;
+      const name = byId[item.pieceId].name;
+      const fam = byId[item.pieceId].family;
       if (profile.glow && !isMix && fam === level.family && item.count > 0) b.classList.add("glow");
       if (item.count <= 0) b.setAttribute("aria-disabled", "true");
       b.setAttribute("aria-label", `${name}, ${item.count} adet. Sürükle ya da Enter ile al.`);
-      b.appendChild(item.cell ? cellThumb() : pieceThumb(byId[item.pieceId], 64));
+      b.appendChild(pieceThumb(byId[item.pieceId], 64));
       b.insertAdjacentHTML("beforeend", `<span class="count">×${item.count}</span><span class="fam" title="${FAMILY_LABEL[fam]} sistem">${fam}</span><span class="nm">${esc(name)}</span>`);
       return b;
     }));
-  }
-  function cellThumb() {
-    const pts = cellPieces.flatMap(({ piece, placement }) => G.placedPoints(piece, placement));
-    const b = G.bbox(pts), pad = 0.12;
-    const s = svgEl("svg", { viewBox: `${b.minx - pad} ${b.miny - pad} ${b.maxx - b.minx + 2 * pad} ${b.maxy - b.miny + 2 * pad}`, width: 64, height: 64, role: "img", "aria-label": "Birim hücre" });
-    for (const f of fixed) s.appendChild(pieceGroup(f, "piece"));
-    return s;
   }
   function renderAll() { renderFixed(); renderPlaced(); renderGhosts(); renderTray(); renderLabels(); }
 
   // ---- sürükleme ----
   function groupFor(item) {
-    return item.cell ? cellPieces : [{ piece: byId[item.pieceId], placement: { x: 0, y: 0, rot: 0 } }];
+    return [{ piece: byId[item.pieceId], placement: { x: 0, y: 0, rot: 0 } }];
   }
   function startDrag({ group, origin, x, y, rot = 0, grab = [0, 0], pointer = null }) {
     cancelDrag(true);
     const g = svgEl("g", { class: "drag-g" });
     for (const m of group) { const sub = svgEl("g", { transform: tf(m.placement) }); sub.appendChild(pieceElement(m.piece)); g.appendChild(sub); }
     layers.drag.appendChild(g);
-    S.drag = { group, origin, x, y, rot, grab, g, pointer, last: null, single: group.length === 1 };
+    S.drag = { group, origin, x, y, rot, grab, g, pointer, last: null };
     updateDrag();
     if (pointer) {
       const { el, id } = pointer;
@@ -280,7 +258,7 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
       el.addEventListener("pointercancel", onCancel);
       S.drag.off = () => { el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerup", onUp); el.removeEventListener("pointercancel", onCancel); try { el.releasePointerCapture(id); } catch {} };
     }
-    setMsg(group.length === 1 ? `${group[0].piece.name} elinde. Köşeyi bir köşeye yaklaştır.` : "Birim hücre elinde. Yıldız ucunu komşu yıldızın ucuna değdir.");
+    setMsg(`${group[0].piece.name} elinde. Köşeyi bir köşeye yaklaştır.`);
   }
   function moveDragTo(clientX, clientY) {
     const d = S.drag; if (!d) return;
@@ -290,20 +268,14 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   }
   function updateDrag() {
     const d = S.drag; if (!d) return;
-    d.g.setAttribute("transform", d.single ? tf({ x: d.x, y: d.y, rot: d.rot }) : tf({ x: d.x, y: d.y }));
+    d.g.setAttribute("transform", tf({ x: d.x, y: d.y, rot: d.rot }));
     // yapışma önizlemesi
-    const scene = scenePlaced();
-    let snap = null;
-    for (const m of d.group) {
-      const pl = d.single ? { x: d.x, y: d.y, rot: d.rot } : { ...m.placement, x: m.placement.x + d.x, y: m.placement.y + d.y };
-      const s = G.findVertexSnap(m.piece, pl, scene, snapUnits());
-      if (s && (!snap || s.d < snap.d)) snap = s;
-    }
+    const snap = G.findVertexSnap(d.group[0].piece, { x: d.x, y: d.y, rot: d.rot }, scenePlaced(), snapUnits());
     layers.snap.replaceChildren();
     if (snap) layers.snap.appendChild(svgEl("circle", { cx: snap.target[0], cy: snap.target[1], r: 9 / S.pxPerUnit, class: "snap-marker" }));
   }
   function rotateDrag(dir = 1) {
-    const d = S.drag; if (!d || !d.single) { if (d) setMsg("Birim hücre döndürülmez; yalnızca ötelenir."); return; }
+    const d = S.drag; if (!d) return;
     d.rot = G.norm360(d.rot + dir * G.familyStep(d.group[0].piece.family));
     updateDrag();
   }
@@ -320,30 +292,19 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   function finishDrag(inside) {
     const d = S.drag; if (!d) return;
     d.off?.(); d.g.remove(); layers.snap.replaceChildren(); S.drag = null;
-    if (!inside) { if (d.origin.type === "tray") d.origin.item.count++; else { const t = S.tray.find((i) => (d.single ? i.pieceId === d.group[0].piece.id : i.cell)); if (t) t.count++; } renderPlaced(); renderTray(); renderLabels(); setMsg("Parça kutuya döndü."); checkDone(); return; }
+    if (!inside) { if (d.origin.type === "tray") d.origin.item.count++; else { const t = S.tray.find((i) => i.pieceId === d.group[0].piece.id); if (t) t.count++; } renderPlaced(); renderTray(); renderLabels(); setMsg("Parça kutuya döndü."); checkDone(); return; }
     const scene = scenePlaced();
     S.attempts++;
-    if (d.single) {
-      const piece = d.group[0].piece;
-      const res = G.resolvePlacement(piece, { x: d.x, y: d.y, rot: d.rot }, scene, { snapDist: snapUnits() });
-      if (piece.family !== homeFamily(res.placement)) S.wrong++;
-      if (res.overlap) { returnToOrigin(d); setMsg(overlapMessage(piece, res.placement, scene), "bad"); shake(); play("tok"); return; }
-      const entry = { uid: S.uid++, pieceId: piece.id, ...res.placement };
-      S.placed.push(entry);
-      S.highlight = entry.uid;
-      const m = placementMessage(piece, res.placement, scene);
-      setMsg(m.text, m.cls);
-      play(m.cls === "ok" ? "can" : piece.family !== homeFamily(res.placement) ? "tok" : "tik");
-    } else {
-      const res = G.resolveGroupPlacement(d.group, { x: d.x, y: d.y }, scene, { snapDist: snapUnits() });
-      if (res.overlap) { returnToOrigin(d); setMsg("Hücre başka parçaların üstüne bindi. Yıldız ucunu komşu yıldızın ucuna değdir.", "bad"); shake(); play("tok"); return; }
-      const key = S.uid++;
-      for (const m of d.group) S.placed.push({ uid: S.uid++, cellKey: key, cellOffset: res.offset, pieceId: m.piece.id, x: m.placement.x + res.offset.x, y: m.placement.y + res.offset.y, rot: m.placement.rot });
-      S.highlight = key;
-      const lat = G.latticeCoords([res.offset.x, res.offset.y], level.translation.a, level.translation.b);
-      setMsg(lat ? `Kopya kafese oturdu: ${lat.i}·a + ${lat.j}·b.` : "Kopya yerleşti ama kafese oturmadı: öteleme, iki yıldız merkezini birleştiren vektör olmalı.", lat ? "ok" : "warn");
-      play(lat ? "can" : "tok");
-    }
+    const piece = d.group[0].piece;
+    const res = G.resolvePlacement(piece, { x: d.x, y: d.y, rot: d.rot }, scene, { snapDist: snapUnits() });
+    if (piece.family !== homeFamily(res.placement)) S.wrong++;
+    if (res.overlap) { returnToOrigin(d); setMsg(overlapMessage(piece, res.placement, scene), "bad"); shake(); play("tok"); return; }
+    const entry = { uid: S.uid++, pieceId: piece.id, ...res.placement };
+    S.placed.push(entry);
+    S.highlight = entry.uid;
+    const m = placementMessage(piece, res.placement, scene);
+    setMsg(m.text, m.cls);
+    play(m.cls === "ok" ? "can" : piece.family !== homeFamily(res.placement) ? "tok" : "tik");
     renderPlaced(); renderTray(); renderLabels();
     checkDone();
   }
@@ -381,7 +342,6 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
   function checkDone() {
     if (S.completed) return;
     if (isComplete()) { complete(); return; }
-    if (isCell) return;
     const ids = new Set(level.targets.map((t) => t.pieceId));
     const extra = S.placed.filter((p) => !ids.has(p.pieceId)), core = S.placed.filter((p) => ids.has(p.pieceId));
     if (extra.length && G.matchesTargets(core.map(({ pieceId, x, y, rot }) => ({ pieceId, x, y, rot })), level.targets, isMix ? 1 : level.family, byId)) {
@@ -391,17 +351,6 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
     }
   }
   function isComplete() {
-    if (isCell) {
-      const got = new Set();
-      const keys = [...new Set(S.placed.map((p) => p.cellKey).filter((k) => k != null))];
-      for (const k of keys) {
-        const e = S.placed.find((p) => p.cellKey === k);
-        const lat = G.latticeCoords([e.cellOffset.x, e.cellOffset.y], level.translation.a, level.translation.b);
-        if (!lat) return false;
-        got.add(`${lat.i},${lat.j}`);
-      }
-      return got.size === cellTargets.length && cellTargets.every((c) => got.has(`${c.i},${c.j}`));
-    }
     return G.matchesTargets(S.placed.map(({ pieceId, x, y, rot }) => ({ pieceId, x, y, rot })), level.targets, isMix ? 1 : level.family, byId);
   }
   function complete() {
@@ -470,29 +419,25 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
     const g = e.target.closest("[data-uid]"); if (!g || S.completed) return;
     const uid = +g.dataset.uid;
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pickFromScene(uid, null); setMsg("Klavye: ok tuşları taşır, R döndürür, Enter bırakır, Esc geri koyar."); }
-    else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); const entries = takeFromScene(uid); const t = S.tray.find((i) => (entries[0].cellKey != null ? i.cell : i.pieceId === entries[0].pieceId)); if (t) t.count++; renderPlaced(); renderTray(); renderLabels(); setMsg("Parça kutuya döndü."); checkDone(); }
+    else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); const entries = takeFromScene(uid); const t = S.tray.find((i) => i.pieceId === entries[0].pieceId); if (t) t.count++; renderPlaced(); renderTray(); renderLabels(); setMsg("Parça kutuya döndü."); checkDone(); }
     else if (e.key.toLowerCase() === "r") { e.preventDefault(); rotateInPlace(uid); }
   });
   function takeFromScene(uid) {
     const e = S.placed.find((p) => p.uid === uid); if (!e) return [];
-    const entries = e.cellKey != null ? S.placed.filter((p) => p.cellKey === e.cellKey) : [e];
-    S.placed = S.placed.filter((p) => !entries.includes(p));
-    return entries;
+    S.placed = S.placed.filter((p) => p !== e);
+    return [e];
   }
   function pickFromScene(uid, e) {
     const entries = takeFromScene(uid); if (!entries.length) return;
     S.highlight = null; renderPlaced(); renderLabels();
     const first = entries[0];
-    let group, x, y, rot = 0;
-    if (first.cellKey != null) { group = cellPieces; x = first.cellOffset.x; y = first.cellOffset.y; }
-    else { group = [{ piece: byId[first.pieceId], placement: { x: 0, y: 0, rot: 0 } }]; x = first.x; y = first.y; rot = first.rot; }
+    const group = [{ piece: byId[first.pieceId], placement: { x: 0, y: 0, rot: 0 } }], { x, y, rot } = first;
     let grab = [0, 0], pointer = null;
     if (e) { const [bx, by] = toBoard(e.clientX, e.clientY); grab = [bx - x, by - y]; pointer = { el: svg, id: e.pointerId }; }
     startDrag({ group, origin: { type: "scene", entries }, x, y, rot, grab, pointer });
   }
   function rotateInPlace(uid) {
     const e = S.placed.find((p) => p.uid === uid); if (!e) return;
-    if (e.cellKey != null) { setMsg("Birim hücre döndürülmez; yalnızca ötelenir."); return; }
     const piece = byId[e.pieceId];
     const scene = scenePlaced(new Set([uid]));
     const rot = G.norm360(e.rot + G.familyStep(piece.family));
@@ -537,14 +482,4 @@ function renderLevel(root, ctx, level, levels, byId, cards = {}) {
     cancelDrag(false);
     if (!S.completed && S.attempts > 0) { ctx.log(sessionRecord(false, Math.round((Date.now() - S.start) / 1000))); ctx.saveState(); }
   };
-}
-
-/** n×n kafes konumları (orijin hücresi hariç), merkeze yakın blok. */
-function gridOffsets(n, { a, b }) {
-  const lo = -Math.floor((n - 1) / 2), out = [];
-  for (let i = lo; i < lo + n; i++) for (let j = lo; j < lo + n; j++) {
-    if (i === 0 && j === 0) continue;
-    out.push({ i, j, x: i * a[0] + j * b[0], y: i * a[1] + j * b[1] });
-  }
-  return out;
 }

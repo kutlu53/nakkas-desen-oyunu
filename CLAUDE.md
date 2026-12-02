@@ -4,7 +4,7 @@ Tarayıcıda çalışan, çevrimdışı oynanabilen (PWA) eğitsel yapboz oyunu.
 
 ## Kazanımlar (her özellik bunlardan birine hizmet etmeli)
 1. **Tanıma** — popüler motifleri (8'li, 10'lu, 6'lı, 12'li yıldız sistemleri) ve nerede kullanıldıklarını tanımak
-2. **Mekanik** — motifin arkasındaki mantığı kavramak: açı toplamı 360°, dönme simetrisi, birim hücre, ailelerin birbirine uymaması
+2. **Mekanik** — motifin arkasındaki mantığı kavramak: açı toplamı 360°, dönme simetrisi, ailelerin birbirine uymaması
 3. **Yaratıcılık** — parçalarla ve simetri aynasıyla özgün motif üretmek
 
 ## Kararlar (değiştirme, sor)
@@ -13,15 +13,15 @@ Tarayıcıda çalışan, çevrimdışı oynanabilen (PWA) eğitsel yapboz oyunu.
 - Çevrimdışı: `sw.js` + `manifest.webmanifest`. Tüm varlıklar yerel; CDN yok.
 - Cihazlar: PC (fare), tablet ve telefon (dokunma). Pointer Events kullan, `touch-action: none` oyun alanında. En dar genişlik 360px.
 - Dil: arayüz **Türkçe**; kod ve dosya adları İngilizce/ASCII (`kalkan-kucuk` gibi parça id'leri hariç, onlar `data/pieces.json` ile sabit).
-- Seviye: iki zorluk profili — `ortaokul` (ipuçları açık, açı etiketleri her zaman görünür, daha az parça) ve `lise` (ipuçları kapalı, açı etiketleri isteğe bağlı, birim hücre öteleme görevleri). Profil tek bir `difficulty` ayarı; mod kodu dallanmasın, veri (seviye tanımı) dallansın.
+- Seviye: iki zorluk profili — `ortaokul` (ipuçları açık, açı etiketleri her zaman görünür, daha az parça) ve `lise` (ipuçları kapalı, açı etiketleri isteğe bağlı, kutuda başka ailelerden yanıltıcı parçalar). Profil tek bir `difficulty` ayarı; mod kodu dallanmasın, veri (seviye tanımı) dallansın.
 - Öğretmen paneli **yok**. Yerel kayıt `localStorage` (ilerleme, rozetler, galeri). Dışa aktarma: JSON indir / PNG indir.
 - Aileler: 8, 10, 6, 12. Parça verisi `data/pieces.json` — **elle düzenleme**, `build/gen_pieces.py` ile üretilir.
 
 ## Üç mod → üç rütbe
 | Rütbe | Mod | Kazanım | Özet |
 |---|---|---|---|
-| Çırak | **Tanı** | 1 | Desen çizimi üzerinde yıldızı bul, köşe say, birim hücreyi çerçevele (lisede: hangi aileyle yapılamaz). Doğruda hikâye kartı açılır. Yapı fotoğrafı yok (kullanıcı, 2026-10-28): görseller kendi kesin çizimlerimiz, ekranda "yapının kendi deseninin kopyası değil" notu var. Proje kökündeki `Motifler/` fotoğrafları setin kurulu hâli; (2) üçüncü kişinin eseri, (4) banka kartı, (6) çocuk elleri içerir — oyunda kullanma. |
-| Kalfa | **Kur** | 2 | Parçalarla yapboz. Her yerleşimde köşedeki açılar toplanır; 360° olunca parça "oturur". Yanlış aile → artık açı kırmızı. Seviyeler: pergelle kur (hazırlık, `order: 0`) → yıldız çevresi → birim hücre → ötele ve kapla → aynala ve çoğalt (Tomar birimi) → bozuk çini. Rütbe sınavı: `families: [8, 10]` olan seviye (karışık kutu); yanlış aile en yakın sabit yıldıza göre sayılır. Her seviyede "Geçme çizgisi" görünümü; bitişte hikâye kartı (`card`). |
+| Çırak | **Tanı** | 1 | Desen çizimi üzerinde yıldızı bul, köşe say (lisede: hangi aileyle yapılamaz). Doğruda hikâye kartı açılır. Yapı fotoğrafı yok (kullanıcı, 2026-10-28): görseller kendi kesin çizimlerimiz, ekranda "yapının kendi deseninin kopyası değil" notu var. Proje kökündeki `Motifler/` fotoğrafları setin kurulu hâli; (2) üçüncü kişinin eseri, (4) banka kartı, (6) çocuk elleri içerir — oyunda kullanma. |
+| Kalfa | **Kur** | 2 | Parçalarla yapboz. Her yerleşimde köşedeki açılar toplanır; 360° olunca parça "oturur". Yanlış aile → artık açı kırmızı. Seviyeler: pergelle kur (hazırlık, `order: 0`) → yıldız çevresi → komşular (yıldız-artı / papyon köprüsü / petek / onikigen) → bozuk çini (her ailede `order: 3`; 10'luda ardından Gül). Birim hücre, ötele ve kapla, aynala ve çoğalt kullanıcı kararıyla çıkarıldı (2026-12-02); geri ekleme, sor. Rütbe sınavı: `families: [8, 10]` olan seviye (karışık kutu); yanlış aile en yakın sabit yıldıza göre sayılır. Her seviyede "Geçme çizgisi" görünümü; bitişte hikâye kartı (`card`). |
 | Usta | **Yarat** | 3 | Boş tuval + parça kutusu + **simetri aynası** (n-kat döndürme). Kısıtlı görevler. PNG dışa aktar, yerel galeri. |
 
 Ayrıntı: `docs/tasarim.md`, seviyeler: `docs/seviyeler.md`, motif atlası içeriği: `data/motifs.json`.
@@ -40,10 +40,9 @@ styles.css            tema (açık/koyu), tipografi, dokunma boyutları
 src/app.js            yönlendirme, durum, localStorage
 src/geometry.js       çokgen matematiği, snap, açı toplamı (saf fonksiyonlar, test edilebilir)
 src/pieces.js         pieces.json yükle, SVG path üret, parça kutusu
-src/modes/tani.js     Çırak: yıldızı bul, köşe say, birim hücreyi çerçevele (data/tani.json çizimleri)
+src/modes/tani.js     Çırak: yıldızı bul, köşe say (data/tani.json çizimleri)
 src/modes/kur.js      Kalfa
 src/modes/construct.js Kalfa hazırlık: pergel-cetvel kurulumu (levels.json → tool: "construct")
-src/modes/mirror.js   Kalfa aynalama: çeyrek birimi kenarından aynala/ötele (tool: "mirror")
 src/rank.js           rütbe: kalfa = atlasın yarısı + her ailede 2. seviye; usta = + her ailede 3. seviye + rütbe sınavı
 src/sound.js          ses (varsayılan kapalı, state.sound; Web Audio tonları: tik, can, tok)
 src/cards.js          hikâye kartları (motifs.json → cards), tamamlama kartında gösterilir
@@ -55,10 +54,10 @@ assets/pieces/*.svg   tekil parçalar
 assets/motifs/        yapı fotoğrafları (eklenecek; lisans notu düşülecek)
 build/gen_pieces.py   parça üretici
 build/hankin.mjs      kesin desen türetici (alt çokgen ağı + kenar ortasından 54° ışınlar → parçalar)
-build/gen_levels10.mjs 10'lu kesin desenden parça biçimi ve f10-l2..l4 yerleşimleri
+build/gen_levels10.mjs 10'lu kesin desenden parça biçimi ve f10-l2, f10-l4 yerleşimleri
 build/gen_rose.mjs    setin 10'lu gülünün iç kısmı (ongen + 10 beşgen, Hankin 72°) → rose_pieces.json + f10-l5
-build/gen_levels6.mjs 6'lı yıldız-altıgen deseninden f6-l0..l4
-build/gen_levels12.mjs 12'li pergel hazırlığı (altı yaprak), f12-l1 ve 3.4.6.4 döşemesinden f12-l2..l4
+build/gen_levels6.mjs 6'lı yıldız-altıgen deseninden f6-l0, l1, l2, l4
+build/gen_levels12.mjs 12'li pergel hazırlığı (altı yaprak), f12-l1 ve 3.4.6.4 döşemesinden f12-l2, f12-l4
 build/gen_tani.mjs    Tanı çizimleri: 6'lı yıldız-altıgen, 8'li yıldız-artı, 10'lu girih, 12'li 4.6.12 + Hankin 60° → data/tani.json
 ```
 

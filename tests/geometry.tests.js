@@ -29,7 +29,7 @@ export function run(G, pieces, levels, ok) {
   ok("iki bitişik kare: paylaşılan köşelerde 180", v.length === 2 && v.every((r) => near(r.total, 180)));
   ok("durum 'bosluk'", v.every((r) => r.state === "bosluk"));
 
-  // yıldız(0,0) + artı(1,1): döşemenin birim hücresi
+  // yıldız(0,0) + artı(1,1): döşemenin tekrar eden çifti
   const cell = [sc("sekiz-kose-yildiz", 0, 0), sc("hac", 1, 1)];
   const cv = G.evaluateVertices(cell);
   ok("yıldız+artı: 5 ortak köşe", cv.length === 5);
@@ -79,14 +79,12 @@ export function run(G, pieces, levels, ok) {
   ok("beşgen 8'li çentikte 27° açık bırakır (225+108=333)", r.snapped && !r.overlap && pv.some((x) => near(x.total, 333)));
   ok("beşgen kenarı yıldız kenarına hizalanır (279 ya da 306)", G.alignmentRotations(by["besgen"], 0, star, notch).some((a) => near(a, r.placement.rot, 1e-6)));
 
-  // --- grup (birim hücre) ---
+  // --- grup (Yarat'ta öteleme kopyası) ---
   const group = [sc("sekiz-kose-yildiz", 0, 0), sc("hac", 1, 1)];
   let gr = G.resolveGroupPlacement(group, { x: 2.04, y: -0.03 }, cell, { snapDist: 0.2 });
-  ok("hücre kopyası (2,0)'a yapışır", gr.snapped && !gr.overlap && near(gr.offset.x, 2, 1e-6) && near(gr.offset.y, 0, 1e-6));
+  ok("grup kopyası (2,0)'a yapışır", gr.snapped && !gr.overlap && near(gr.offset.x, 2, 1e-6) && near(gr.offset.y, 0, 1e-6));
   gr = G.resolveGroupPlacement(group, { x: 1, y: 0 }, cell, { snapDist: 0.2 });
-  ok("hücre kopyası (1,0)'da çakışır", gr.overlap);
-  ok("kafes koordinatı (2,0)→(1,0)", JSON.stringify(G.latticeCoords([2, 0], [2, 0], [0, 2])) === '{"i":1,"j":0}');
-  ok("kafes dışı (1,0)→null", G.latticeCoords([1, 0], [2, 0], [0, 2]) === null);
+  ok("grup kopyası (1,0)'da çakışır", gr.overlap);
 
   // --- hedef eşleme ---
   const targets = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => ({ pieceId: "hac", x, y, rot: 0 }));
@@ -109,15 +107,6 @@ export function run(G, pieces, levels, ok) {
   ok("her bant 4 kez üstten geçer", cr.filter((c) => c.over === 0).length === 4 && cr.filter((c) => c.over === 1).length === 4);
   const along = cr.map((c) => ({ c, a: Math.atan2(c.p[1], c.p[0]) })).sort((x, y) => x.a - y.a).map((x) => x.c.over);
   ok("çevre boyunca sırayla üst-alt (0,1,0,1…)", along.every((o, i) => o !== along[(i + 1) % along.length]));
-
-  // --- aynalama ---
-  const mx = G.reflectAcross("x", 1);
-  ok("x=1 aynası (0,0) → (2,0)", JSON.stringify(G.affineApply(mx, [0, 0])) === "[2,0]");
-  ok("ayna ∘ ayna = özdeşlik", G.affineCompose(mx, mx).every((v, i) => near(v, G.IDENTITY[i])));
-  ok("x=1 aynası deseni korur (yıldız (2,0)'a)", G.preservesLattice(mx, [0, 0], [2, 0], [0, 2]));
-  ok("1 birim öteleme deseni bozar (yıldız (1,0)'a)", !G.preservesLattice(G.translateBy(1, 0), [0, 0], [2, 0], [0, 2]));
-  ok("2 birim öteleme korur", G.preservesLattice(G.translateBy(2, 0), [0, 0], [2, 0], [0, 2]));
-  ok("ayna sonra öteleme: y=1 aynası ∘ (1,0) öteleme bozar", !G.preservesLattice(G.affineCompose(G.translateBy(1, 0), G.reflectAcross("y", 1)), [0, 0], [2, 0], [0, 2]));
 
   // --- bozuk çini: eksikler tam oturur, benzer yıldızlar sığmaz ---
   for (const lv of (levels || []).filter((l) => l.id === "f8-l5")) {
@@ -162,16 +151,6 @@ export function run(G, pieces, levels, ok) {
     const lb = (levels || []).find((l) => l.id === id); if (!lb) continue;
     const sc4 = lb.fixed.map((f) => sc(f.pieceId, f.x, f.y, f.rot)), hole = lb.targets.find((t) => t.pieceId === own);
     ok(`${id}: ${others.join(" ve ")} boşluğa sığmaz`, others.every((o) => G.resolvePlacement(by[o], { x: hole.x + 0.02, y: hole.y + 0.02, rot: 0 }, sc4, { snapDist: 0.12 }).overlap));
-  }
-  for (const id of ["f10-l3", "f6-l3", "f12-l3"]) {
-    const l10c = (levels || []).find((l) => l.id === id); if (!l10c) continue;
-    const { a, b } = l10c.translation, cellSc = l10c.fixed.map((f) => sc(f.pieceId, f.x, f.y, f.rot));
-    const areaSum = cellSc.reduce((s, x) => s + Math.abs(G.signedArea(x.piece.points)), 0);
-    ok(`${id}: hücre alanı = |a × b|`, near(areaSum, Math.abs(a[0] * b[1] - a[1] * b[0]), 2e-3));
-    const g = G.resolveGroupPlacement(cellSc, { x: a[0] + 0.03, y: a[1] - 0.02 }, cellSc, { snapDist: 0.12 });
-    ok(`${id}: hücre kopyası a'ya yapışır, çakışmaz`, g.snapped && !g.overlap && near(g.offset.x, a[0], 1e-3) && near(g.offset.y, a[1], 1e-3));
-    const g2 = G.resolveGroupPlacement(cellSc, { x: b[0] + 0.02, y: b[1] + 0.03 }, cellSc, { snapDist: 0.12 });
-    ok(`${id}: hücre kopyası b'ye yapışır, çakışmaz`, g2.snapped && !g2.overlap && near(g2.offset.x, b[0], 1e-3) && near(g2.offset.y, b[1], 1e-3));
   }
 
   // --- rütbe sınavı: iki aile tek sahnede ---

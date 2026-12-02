@@ -39,25 +39,23 @@ python build/gen_pieces.py
 - Klavye: kutudaki parçada Enter → ok tuşlarıyla taşı (Shift: büyük adım) → R döndür → Enter bırak → Esc vazgeç. Tahtadaki parçada Enter al, Delete kutuya gönder.
 - Ortaokul profili: açı etiketleri sürekli açık, doğru parça kutuda parlar, ipucu hedefleri 4 sn gösterir. Lise profili: etiketler isteğe bağlı, kutuda başka ailelerden yanıltıcı parçalar.
 - **Geçme çizgisi** düğmesi (ya da bitişteki "Çizgiye dönüştür") yıldızları birbirinin altından ve üstünden geçen bantlara çevirir; 8'li yıldız iki kareden örülür.
-- **Aynala ve çoğalt** seviyesinde birim, Topkapı Tomarı'ndaki gibi çeyrek bir karedir. Araç seç (Aynala / Ötele), sonra birimin bir kenarına dokun. Çeyrek ötelenince desen kırılır ve geri alınır; aynalanınca birleşir.
-- Bazı seviyeler bitince bir hikâye kartı açılır (kündekâri, Topkapı Tomarı). Metinler `data/motifs.json → cards`; sınıfta kullanmadan önce kaynaklardan doğrulayın.
-- "Ötele ve kapla" seviyesinde kutuda **birim hücre** vardır; döndürülmez, yalnızca ötelenir. Kopyalar kafese (a = (2,0), b = (0,2)) oturunca seviye biter.
+- Bazı seviyeler bitince bir hikâye kartı açılır (8'li pergel hazırlığında Topkapı Tomarı, yıldız-artıda kündekâri). Metinler `data/motifs.json → cards`; sınıfta kullanmadan önce kaynaklardan doğrulayın.
 
 ## Araştırma verisi
-Her oturum `localStorage`'a `{ts, mode, family, level, difficulty, attempts, wrongFamilyAttempts, seconds, completed, hintsUsed}` yazar; pergel seviyesi ayrıca `wrongPicks` (yanlış çizim), aynalama seviyesi `brokenCopies` (kırık öteleme) ekler. Giriş ekranındaki **Verileri dışa aktar** JSON indirir. Sunucu yok; veri cihazda kalır.
+Her oturum `localStorage`'a `{ts, mode, family, level, difficulty, attempts, wrongFamilyAttempts, seconds, completed, hintsUsed}` yazar; pergel seviyesi ayrıca `wrongPicks` (yanlış çizim) ekler. Giriş ekranındaki **Verileri dışa aktar** JSON indirir. Sunucu yok; veri cihazda kalır.
 
 ## Durum
 - [x] Parça geometrisi (29 parça, 4 aile), SVG'ler, iç açılar — `hac` yıldızla birebir örtüşen oranlara çekildi
 - [x] Giriş ekranı + Parça atlası (`#atlas`)
-- [x] `geometry.js`: snap, köşe açı toplamı, çakışma denetimi, kenar hizalı yerleşim çözücü, hedef eşleme, kafes
+- [x] `geometry.js`: snap, köşe açı toplamı, çakışma denetimi, kenar hizalı yerleşim çözücü, hedef eşleme
 - [x] PWA iskeleti (manifest, service worker)
 - [x] Kalfa / Kur modu — iki zorluk profili, klavye desteği, araştırma logu, geçme çizgisi görünümü, hikâye kartları
-- [x] Kur · 8'li aile — pergel hazırlığı + 5 seviye (yıldız çevresi, yıldız-artı, ötele, aynala, bozuk çini)
-- [x] Kur · 10'lu aile — pergel hazırlığı + 4 seviye (kesin girih deseni, `build/hankin.mjs`) + 5. seviye "Gül": setin gül motifinin iç kısmı (`build/gen_rose.mjs`)
+- [x] Kur · 8'li aile — pergel hazırlığı + 3 seviye (çentiği tanı, yıldız-artı, bozuk çini)
+- [x] Kur · 10'lu aile — pergel hazırlığı + 3 seviye (kesin girih deseni, `build/hankin.mjs`) + 4. seviye "Gül": setin gül motifinin iç kısmı (`build/gen_rose.mjs`)
 - [ ] Setin gül motifinin dış halkası (çentikli altıgen, ok ucu, taçlı kalkan)
-- [x] Kur · 6'lı aile — pergel hazırlığı + 4 seviye (yıldız-altıgen deseni, `build/gen_levels6.mjs`)
-- [x] Kur · 12'li aile — pergel hazırlığı (altı yaprak) + 4 seviye (12 kare; 3.4.6.4 Arşimet döşemesi: onikigen, ötele, bozuk çini)
+- [x] Kur · 6'lı aile — pergel hazırlığı + 3 seviye (yıldız-altıgen deseni, `build/gen_levels6.mjs`)
+- [x] Kur · 12'li aile — pergel hazırlığı (altı yaprak) + 3 seviye (12 kare; 3.4.6.4 Arşimet döşemesi: onikigen, bozuk çini)
 - [x] Kur · rütbe sınavı "Karışık kutu" (8'li ve 10'lu yıldız, tek kutu; yanlış aile yıldıza göre sayılır)
-- [x] Çırak / Tanı modu — 7 motif, klavyeyle de oynanır (ok tuşlarıyla nişangâh, Enter); görseller kendi kesin çizimlerimiz (`data/tani.json`, `build/gen_tani.mjs`): yıldızı bul, köşe say, birim hücre, lisede "hangi aileyle yapılamaz?"
+- [x] Çırak / Tanı modu — 7 motif, klavyeyle de oynanır (ok tuşlarıyla nişangâh, Enter); görseller kendi kesin çizimlerimiz (`data/tani.json`, `build/gen_tani.mjs`): yıldızı bul, köşe say, lisede "hangi aileyle yapılamaz?"
 - [x] Usta / Yarat modu — serbest tuval, simetri aynası (6/8/10/12×), öteleme kopyası (Kopyala, Tekrarla; vektör gösterilir), boya, geri al, 4 görev rozeti, PNG indir, yerel galeri
 - [x] Rütbe ilerlemesi (çırak → kalfa → usta; giriş ekranında koşullar, terfide kart), ses (varsayılan kapalı; tık, çan, tok), Yarat rozetleri

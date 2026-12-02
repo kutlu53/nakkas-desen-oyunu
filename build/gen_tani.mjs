@@ -1,6 +1,6 @@
 // Çırak / Tanı modunun desen çizimlerini üretir: data/tani.json.
 // Her aile için kesin bir desen: 8'li yıldız-artı, 10'lu girih (Hankin 54°), 6'lı yıldız-altıgen, 12'li 4.6.12 ağı üstünde Hankin 60°.
-// Çıktı: yüzler (SVG path + renk), ana yıldızların merkezleri, kafes vektörleri; yıldızı bul / köşe say / birim hücre görevleri bunları kullanır.
+// Çıktı: yüzler (SVG path + renk), ana yıldızların merkezleri, desenin öteleme vektörleri (a, b); yıldızı bul / köşe say görevleri bunları kullanır.
 import { readFileSync, writeFileSync } from "node:fs";
 import { hankin, hankinLines, tiles4612, patternFaces, centroid, angles } from "./hankin.mjs";
 import * as G from "../src/geometry.js";
@@ -22,7 +22,7 @@ function pack(family, faces, starTest, a, b, colorOf) {
   const stars = vis.filter(starTest).map(centroid).filter((c) => inner(c)).map(([x, y]) => [r3(x), r3(y)]);
   const sample = vis.find(starTest), ang = angles(sample).map((x) => Math.round(360 - x)); // hankin açıları dış açıdır
   const tips = ang.filter((x) => x < 180).length;
-  return { family, view: VIEW, a: a.map(r3), b: b.map(r3), cellArea: r3(Math.abs(a[0] * b[1] - a[1] * b[0])), tipAngle: Math.min(...ang), notch: 360 - Math.max(...ang), tips,
+  return { family, view: VIEW, a: a.map(r3), b: b.map(r3), tipAngle: Math.min(...ang), notch: 360 - Math.max(...ang), tips,
     faces: vis.map((P) => ({ d: pathOf(P), fill: colorOf(P) })), stars };
 }
 const fromPieces = (list) => list.map(({ pieceId, x, y, rot }) => G.placedPoints(by[pieceId], { x, y, rot }).map(([u, v]) => [u, v]));
@@ -70,7 +70,7 @@ function f12() {
 
 const out = { _not: "build/gen_tani.mjs üretir; elle düzenleme. Koordinatlar yıldız dış yarıçapı = 1 biriminde.", families: [f6(), f8(), f10(), f12()] };
 for (const f of out.families) {
-  console.log(`${f.family}'lı: ${f.faces.length} yüz, ${f.stars.length} yıldız, uç ${f.tips} (${f.tipAngle}°), çentik ${f.notch}°, hücre ${f.cellArea}`);
+  console.log(`${f.family}'lı: ${f.faces.length} yüz, ${f.stars.length} yıldız, uç ${f.tips} (${f.tipAngle}°), çentik ${f.notch}°`);
   assert(f.tips === f.family, `${f.family}'lı yıldızın uç sayısı ${f.tips}`);
 }
 assert(out.families.find((f) => f.family === 8).notch === 135 && out.families.find((f) => f.family === 10).notch === 108 && out.families.find((f) => f.family === 6).notch === 120 && out.families.find((f) => f.family === 12).notch === 90, "çentik açıları");

@@ -39,17 +39,10 @@ for (const fam of [6, 8, 10, 12]) {
     choose(`[data-n="${fam === 6 ? 8 : 6}"]`); await tick();
     ok(`${tag}: yanlış sayı reddedildi`, /değil/.test(fb()));
     choose(`[data-n="${fam}"]`); await tick();
-    ok(`${tag}: ${fam} köşe doğru, çentik ${dr.notch}° söylendi`, new RegExp(`çentiği ${dr.notch}°`).test(fb()) && /Soru 3/.test(task()));
-    // 3) birim hücre: önce iki kat büyük çerçeve (yanlış), sonra doğru
-    if (has(dr, [o[0] + 2 * dr.a[0], o[1] + 2 * dr.a[1]])) {
-      tap(...o); tap(o[0] + 2 * dr.a[0], o[1] + 2 * dr.a[1]); tap(o[0] + dr.b[0], o[1] + dr.b[1]); await tick();
-      ok(`${tag}: 2 hücrelik çerçeve reddedildi`, /2 birim hücre/.test(fb()));
-      await new Promise((r) => setTimeout(r, 1500));
-    }
-    tap(o[0] + 0.2, o[1] + 0.1); tap(o[0] + dr.a[0] - 0.1, o[1] + dr.a[1]); tap(o[0] + dr.b[0], o[1] + dr.b[1] + 0.2); await tick();
-    ok(`${tag}: birim hücre kabul edildi`, /birim hücre/.test(fb()) && app.querySelector(".cellframe.ok"));
+    ok(`${tag}: ${fam} köşe doğru, çentik ${dr.notch}° söylendi`, new RegExp(`çentiği ${dr.notch}°`).test(fb()));
+    ok(`${tag}: soru listesinde birim hücre yok`, ![...app.querySelectorAll(".steps li")].some((li) => /hücre/i.test(li.textContent)));
     if (diff === "lise") {
-      ok(`${tag}: lisede 4. soru`, /Soru 4\/4/.test(task()));
+      ok(`${tag}: lisede 3. soru`, /Soru 3\/3/.test(task()));
       choose(`[data-fam="${fam}"]`); await tick();
       ok(`${tag}: kendi ailesi seçilince açıklama`, /kendi ailesi/.test(fb()));
       choose(`[data-fam="${motif.questions.wrongFamilyLise}"]`); await tick();

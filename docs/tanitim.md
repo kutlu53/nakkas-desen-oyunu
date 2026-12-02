@@ -19,7 +19,7 @@ Nakkaş, İslam sanatındaki geometrik desenleri ortaokul ve lise öğrencilerin
 
 ## Kazanımlar
 
-Açı ve çokgenler, düzgün çokgenlerle kaplama, öteleme ve yansıma, birim hücre, dönme simetrisi. Bunlar MEB matematik programındaki açılar, çokgenler, dönüşüm geometrisi ve süslemeler konularıyla örtüşür. Değerler boyutunda kültürel miras, emek ve sabır işlenir.
+Açı ve çokgenler, düzgün çokgenlerle kaplama, pergel-cetvel çizimi, dönme simetrisi. Bunlar MEB matematik programındaki açılar, çokgenler, dönüşüm geometrisi ve süslemeler konularıyla örtüşür. Değerler boyutunda kültürel miras, emek ve sabır işlenir.
 
 ## Ölçme
 

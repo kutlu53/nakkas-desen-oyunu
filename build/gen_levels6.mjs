@@ -1,5 +1,5 @@
 // 6'lı ailenin kesin desenini (altı köşeli yıldızlar uç uca, aralarında altıgenler) Kur seviyelerine çevirir.
-// Kullanım: node build/gen_levels6.mjs çıktı.json → f6-l0..l4 seviye nesneleri (data/levels.json'a eklenir).
+// Kullanım: node build/gen_levels6.mjs çıktı.json → f6-l0, f6-l1, f6-l2, f6-l4 seviye nesneleri (data/levels.json'a eklenir).
 // Kafes: a = (√3, 1), b = (0, 2); yıldızlar kafes noktalarında, altıgenler her kafes üçgeninin ortasında.
 import { readFileSync, writeFileSync } from "node:fs";
 import * as G from "../src/geometry.js";
@@ -38,9 +38,7 @@ const ring = [hexIn(O, A, B), hexIn(O, B, add(B, A, -1)), hexIn(O, add(B, A, -1)
 // 2) petek: uç uca üç yıldız (0, a, b); ortadaki altıgen + çift yıldıza değen üç altıgen
 const trio = [O, A, B];
 const petek = [hexIn(O, A, B), hexIn(O, A, add(A, B, -1)), hexIn(A, B, add(A, B)), hexIn(O, B, add(B, A, -1))];
-// 3) ötele ve kapla: yıldız + iki altıgen
-const cell = [star(O), hexIn(O, A, B), hexIn(O, B, add(B, A, -1))];
-// 4) bozuk çini: merkez yıldız ve çevresi; eksikler: merkez yıldız, iki altıgen
+// 3) bozuk çini: merkez yıldız ve çevresi; eksikler: merkez yıldız, iki altıgen
 const patch = full.filter((p) => Math.hypot(p.x, p.y) < 2.05);
 // eksik altıgenler yan uçlarda (0° ve 180°): üst ve alt uçlar kapalı kalır, yanlış yıldız 60°'lik boşlukla açıklanır
 const missing = [patch.find((p) => p.pieceId === "alti-kose-yildiz" && Math.hypot(p.x, p.y) < 1e-6), ring[2], ring[5]].map((m) => patch.find((p) => p.pieceId === m.pieceId && Math.hypot(p.x - m.x, p.y - m.y) < 1e-6));
@@ -93,13 +91,7 @@ const levels = [
     targets: clean(petek),
     hint: { ortaokul: "Önce üç yıldızın tam ortasına bir altıgen koy: üç çentiğe birden değer. Sonra iki yıldızın arasındaki boşluklara.", lise: "Uç uca değen iki yıldızın ucunda kaç derece toplanıyor? Kalanı kim doldurur?" },
     discovery: "Ortadaki altıgen üç yıldızın çentiğine birden oturur: her birinde 240 + 120 = 360. İki yıldızın uç uca değdiği köşede 60 + 60 + 120 + 120 = 360. Altı köşeli yıldız ve altıgen, başka parça gerekmeden düzlemi kaplar." },
-  { id: "f6-l3", family: 6, order: 3, title: "Ötele ve kapla",
-    story: "Usta: 'Birimi buldun: bir yıldız, iki altıgen. Kopyala, duvar dolsun.'",
-    _not: "Birim hücre: 1 yıldız + 2 altıgen (alan = |a × b| = 2√3). a = (√3, 1), b = (0, 2): aralarında 60°.",
-    fixed: clean(cell), tray: {}, tool: "translate-copy", translation: { a: a.map(r7), b }, gridSize: { ortaokul: 2, lise: 3 }, targets: [],
-    hint: { ortaokul: "Birim hücre: bir yıldız ve iki altıgen. Kopyayı, yıldız ucu komşu yıldızın ucuna değecek şekilde koy.", lise: "Öteleme vektörleri iki komşu yıldızın merkezini birleştirir. Aralarındaki açı kaç derece?" },
-    discovery: "6'lı desenin birim hücresi 60°/120°'lik bir eşkenar dörtgendir: bir yıldız ve iki altıgen. Bu hücre ötelenince yıldızlar üçgen bir kafese dizilir; altıgenler de her üçgenin ortasına düşer." },
-  { id: "f6-l4", family: 6, order: 4, title: "Bozuk çini",
+  { id: "f6-l4", family: 6, order: 3, title: "Bozuk çini",
     story: "Usta: 'Hamam duvarından üç çini düşmüş; ortadaki yıldız da gitmiş. Benzerlerine aldanma, açıya bak.'",
     _not: "build/gen_levels6.mjs. Yama: merkezden 2,05 birim içindeki parçalar; eksikler: merkez yıldız ve iki altıgen. 8'li ve 12'li yıldız aynı boyda ama sığmaz (tests/geometry.tests.js).",
     fixed: clean(patch.filter((p) => !missing.includes(p))),

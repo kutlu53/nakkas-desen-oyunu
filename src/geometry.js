@@ -302,7 +302,7 @@ export function resolvePlacement(piece, placement, scenePlaced, { snapDist = SNA
 }
 
 /**
- * Parça grubunu (birim hücre gibi) döndürmeden yerleştir: grup içindeki bir köşe sahnedeki bir köşeye yapışır.
+ * Parça grubunu (Yarat'ta öteleme kopyası) döndürmeden yerleştir: grup içindeki bir köşe sahnedeki bir köşeye yapışır.
  * group: [{piece, placement}] (grup yerel koordinatları); offset: {x, y}. En az kayan çakışmasız aday seçilir.
  * Döner: {offset, snapped, overlap, target}.
  */
@@ -362,15 +362,6 @@ export function matchesTargets(placed, targets, family, byId, tol = 0.03) {
     if (ok) return true;
   }
   return false;
-}
-
-/** Öteleme vektörü (ox,oy) = i·a + j·b çözümü; tamsayıya yakınsa {i,j}, değilse null. */
-export function latticeCoords([ox, oy], a, b, tol = 0.03) {
-  const det = a[0] * b[1] - a[1] * b[0];
-  if (Math.abs(det) < EPS) return null;
-  const i = (ox * b[1] - oy * b[0]) / det, j = (a[0] * oy - a[1] * ox) / det;
-  const ri = Math.round(i), rj = Math.round(j);
-  return Math.abs(i - ri) <= tol && Math.abs(j - rj) <= tol ? { i: ri, j: rj } : null;
 }
 
 // ---------- pergel-cetvel kurulumu ----------
@@ -451,28 +442,6 @@ export function interlaceCrossings(bands) {
     const a = B[e], b = B[(e + 1) % B.length], L = dist(a, b);
     return { p: h.p, over, under: first ? h.bands[1] : h.bands[0], dir: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] };
   });
-}
-
-// ---------- aynalama (afin dönüşüm: SVG matrix [a b c d e f], x' = a·x + c·y + e, y' = b·x + d·y + f) ----------
-
-export const IDENTITY = [1, 0, 0, 1, 0, 0];
-/** A∘B: önce B, sonra A. */
-export function affineCompose(A, B) {
-  const [a1, b1, c1, d1, e1, f1] = A, [a2, b2, c2, d2, e2, f2] = B;
-  return [a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2, b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1];
-}
-export const affineApply = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
-/** x = m doğrusuna göre ayna; axis "y" ise y = m. */
-export const reflectAcross = (axis, m) => (axis === "x" ? [-1, 0, 0, 1, 2 * m, 0] : [1, 0, 0, -1, 0, 2 * m]);
-export const translateBy = (dx, dy) => [1, 0, 0, 1, dx, dy];
-
-/**
- * Dönüşüm deseni bozmadan taşıyor mu? Birimin içeriği (merkez motif) kendi merkezine göre aynalı-simetrik varsayılır
- * (8'li yıldız ve artı öyle); o zaman yeterli koşul: motif merkezinin görüntüsü yine bir kafes noktasında.
- */
-export function preservesLattice(T, origin, a, b) {
-  const [x, y] = affineApply(T, origin);
-  return latticeCoords([x - origin[0], y - origin[1]], a, b) !== null;
 }
 
 /** SVG path dizesi. */

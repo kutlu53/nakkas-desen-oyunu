@@ -1,6 +1,7 @@
 // Kalfa — Kur, hazırlık seviyesi: yıldızı pergel ve cetvelle kur. Parçalar çizimden çıkar.
 // Veri: data/levels.json → points, steps, finale (tool: "construct"). Şekil matematiği: ../geometry.js (saf).
 import { pieceElement, FAMILY_LABEL } from "../pieces.js";
+import { storyCardHTML } from "../cards.js";
 import * as G from "../geometry.js";
 import { play } from "../sound.js";
 
@@ -16,7 +17,7 @@ const svgEl = (tag, attrs = {}) => { const e = document.createElementNS(SVG_NS, 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function renderConstruct(root, ctx, level, levels, byId) {
+export function renderConstruct(root, ctx, level, levels, byId, cards = {}) {
   const diff = ctx.difficulty, coach = diff === "ortaokul";
   const pts = level.points, steps = level.steps, fin = level.finale;
   const next = levels.filter((l) => l.family === level.family && l.order > level.order).sort((a, b) => a.order - b.order)[0];
@@ -178,6 +179,7 @@ export function renderConstruct(root, ctx, level, levels, byId) {
     overlay.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="done-t">
       <p class="eyebrow">Keşif</p><h2 id="done-t">Yıldız pergelden çıktı.</h2>
       <p class="disc">${esc(level.discovery)}</p>
+      ${storyCardHTML(cards[level.card])}
       <p class="stats">${S.attempts} deneme · ${mmss(seconds)}${S.wrong ? ` · ${S.wrong} yanlış çizim` : ""}${S.hints ? ` · ${S.hints} ipucu` : ""}</p>
       <div class="actions">
         ${next ? `<a class="btn primary" href="#kur/${next.id}">Sonraki seviye →</a>` : `<a class="btn primary" href="#kur">Seviyeler</a>`}

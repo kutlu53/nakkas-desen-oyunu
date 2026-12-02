@@ -1,11 +1,10 @@
-// Çırak — Tanı: desende yıldızı bul, köşelerini say, birim hücreyi çerçevele; lisede "hangi aileyle yapılamaz?".
+// Çırak — Tanı: desende yıldızı bul, köşelerini say; lisede "hangi aileyle yapılamaz?".
 // Veri: data/motifs.json (yapılar, hikâyeler), data/tani.json (aile başına kesin desen çizimi; build/gen_tani.mjs üretir).
 import { FAMILY_LABEL } from "../pieces.js";
 import { play } from "../sound.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const FIND_TOL = 0.45;    // yıldız merkezine dokunma payı (birim; yıldız yarıçapı 1)
-const SNAP_TOL = 0.7;     // birim hücre için dokunuşu en yakın yıldıza yapıştırma payı
 const STEP_DEG = { 6: 60, 8: 45, 10: 36, 12: 30 };
 const PIECE_FOR_NOTCH = { 6: "altıgen", 8: "artının omzu", 10: "beşgen", 12: "kare" };
 
@@ -57,10 +56,10 @@ function renderMotif(root, ctx, motif, { motifs, drawings }) {
   const diff = ctx.difficulty, coach = diff === "ortaokul";
   const dr = drawings[motif.family];
   const wrongFam = motif.questions?.wrongFamilyLise;
-  const steps = ["find", "count", "cell", ...(diff === "lise" && wrongFam ? ["family"] : [])];
-  const TITLES = { find: "Yıldızı bul", count: "Köşe say", cell: "Birim hücre", family: "Hangi aile?" };
+  const steps = ["find", "count", ...(diff === "lise" && wrongFam ? ["family"] : [])];
+  const TITLES = { find: "Yıldızı bul", count: "Köşe say", family: "Hangi aile?" };
   const next = motifs[(motifs.indexOf(motif) + 1) % motifs.length];
-  const S = { step: 0, star: null, marks: [], cell: [], attempts: 0, wrong: 0, hints: 0, start: Date.now(), completed: false, pxPerUnit: 60 };
+  const S = { step: 0, star: null, marks: [], attempts: 0, wrong: 0, hints: 0, start: Date.now(), completed: false, pxPerUnit: 60 };
   const [vx, vy, vw, vh] = dr.view;
 
   root.innerHTML = `
@@ -99,13 +98,11 @@ function renderMotif(root, ctx, motif, { motifs, drawings }) {
   const TASK = {
     find: () => `Desendeki ${motif.family === 12 ? "en büyük " : ""}yıldızlardan birinin tam ortasına dokun.`,
     count: () => `Bulduğun yıldızın kaç köşesi (ucu) var?${coach ? " Uçlarına dokunarak işaretleyebilirsin." : ""}`,
-    cell: () => "Tekrar eden birimi çerçevele: bir yıldıza, sonra ona en yakın iki komşu yıldıza dokun.",
     family: () => "Bu desen hangi ailenin parçalarıyla yapılamaz?",
   };
   const HINT = {
     find: "Yıldızlar desenin en büyük, sivri uçlu parçalarıdır. Ortasına dokun; kenarına değil.",
     count: "Bir uçtan başla, saat yönünde say. Saydığın ucu işaretlersen karışmaz.",
-    cell: "İki komşu yıldız arasındaki yol öteleme vektörüdür. İki farklı yönde komşu seç; üçü aynı doğruda olmasın.",
     family: `Yıldızın çentiği ${dr.notch}°. Bir ailenin parçalarının açıları o ailenin adım açısının (6'lı 60°, 8'li 45°, 10'lu 36°, 12'li 30°) katlarıdır.`,
   };
 
@@ -122,11 +119,6 @@ function renderMotif(root, ctx, motif, { motifs, drawings }) {
     const els = [];
     if (S.star) els.push(svgEl("circle", { cx: S.star[0], cy: S.star[1], r: 1.08, class: "found" }));
     for (const [x, y] of S.marks) els.push(svgEl("circle", { cx: x, cy: y, r, class: "tipmark" }));
-    if (S.cell.length) {
-      const pts = S.cell.length === 3 ? [S.cell[0], S.cell[1], [S.cell[1][0] + S.cell[2][0] - S.cell[0][0], S.cell[1][1] + S.cell[2][1] - S.cell[0][1]], S.cell[2]] : S.cell;
-      els.push(svgEl(S.cell.length === 3 ? "polygon" : "polyline", { points: pts.map((p) => p.join(",")).join(" "), class: `cellframe ${S.cellOk ? "ok" : ""}` }));
-      for (const [x, y] of S.cell) els.push(svgEl("circle", { cx: x, cy: y, r: r * 1.3, class: "cellpt" }));
-    }
     marks.replaceChildren(...els);
   }
   const advance = (text) => { S.step++; setFb(text, "ok"); play("can"); renderSteps(); renderMarks(); if (S.step >= steps.length) complete(); };
@@ -142,28 +134,8 @@ function renderMotif(root, ctx, motif, { motifs, drawings }) {
       const i = S.marks.findIndex((m) => dist(m, p) < 0.18);
       if (i >= 0) S.marks.splice(i, 1); else S.marks.push(p);
       renderSteps(); renderMarks();
-    } else if (st === "cell") {
-      const s = nearestStar(p, SNAP_TOL); if (!s) { setFb("Bir yıldızın ortasına yakın dokun; çerçeve yıldızdan yıldıza kurulur.", "warn"); return; }
-      if (S.cell.some((c) => dist(c, s) < 1e-6)) return;
-      S.cell.push(s); renderMarks();
-      if (S.cell.length === 3) checkCell();
-      else setFb(S.cell.length === 1 ? "Köşe seçildi. Şimdi en yakın komşu yıldıza dokun." : "Bir komşu daha: başka bir yönde.");
     }
   }
-  function checkCell() {
-    S.attempts++;
-    const [o, p, q] = S.cell, u = [p[0] - o[0], p[1] - o[1]], v = [q[0] - o[0], q[1] - o[1]];
-    const det = Math.abs(u[0] * v[1] - u[1] * v[0]);
-    if (det < 1e-3) { S.wrong++; return retryCell("Üç yıldız aynı doğru üstünde; bu bir çerçeve kurmaz. İki farklı yön seç."); }
-    const k = det / dr.cellArea;
-    if (Math.abs(k - 1) < 0.02) {
-      S.cellOk = true;
-      return advance("Bu çerçeve bir birim hücre: ötelenince bütün deseni verir. Köşelerindeki yıldız parçaları toplanınca tam bir yıldız eder.");
-    }
-    S.wrong++;
-    retryCell(`Bu çerçeve ${Math.round(k)} birim hücre büyüklüğünde. Daha yakın komşular seç.`);
-  }
-  function retryCell(text) { setFb(text, "warn"); play("tok"); S.timer = setTimeout(() => { S.cell = []; renderMarks(); }, 1400); renderMarks(); }
 
   choicesEl.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || S.completed) return;
@@ -222,14 +194,13 @@ function renderMotif(root, ctx, motif, { motifs, drawings }) {
   }
   const record = (completed, seconds) => ({ ts: new Date().toISOString(), mode: "tani", family: motif.family, level: motif.id, difficulty: diff, attempts: S.attempts, wrongFamilyAttempts: S.wrong, seconds, completed, hintsUsed: S.hints });
   function reset() {
-    clearTimeout(S.timer);
-    Object.assign(S, { step: 0, star: null, marks: [], cell: [], cellOk: false, attempts: 0, wrong: 0, hints: 0, start: Date.now(), completed: false });
+    Object.assign(S, { step: 0, star: null, marks: [], attempts: 0, wrong: 0, hints: 0, start: Date.now(), completed: false });
     overlay.hidden = true; setFb(""); renderSteps(); renderMarks();
   }
   const ro = new ResizeObserver(updateScale); ro.observe(svg);
   reset(); updateScale();
   return () => {
-    ro.disconnect(); clearTimeout(S.timer);
+    ro.disconnect();
     if (!S.completed && S.attempts > 0) { ctx.log(record(false, Math.round((Date.now() - S.start) / 1000))); ctx.saveState(); }
   };
 }
